@@ -95,6 +95,146 @@ button,input{padding:10px;margin:5px;}
 #pauseBtn{
 position:absolute;top:115px;right:10px;z-index:50;
 }
+body{
+margin:0;background:#000;overflow:hidden;font-family:Arial;
+}
+
+/* =========================
+   RESPONSIVE GAME SIZE
+========================= */
+.game{
+width:100%;
+max-width:400px;
+height:100vh;
+margin:auto;
+background:#1a1a1a;
+position:relative;
+overflow:hidden;
+}
+
+/* MOBILE */
+@media (max-width: 768px) {
+.game{
+max-width:100%;
+}
+}
+
+/* TABLET */
+@media (min-width: 769px) and (max-width: 1024px) {
+.game{
+max-width:500px;
+}
+}
+
+/* ========================= */
+
+.paused .lane.move{
+animation-play-state: paused !important;
+}
+
+.game::before,.game::after{
+content:"";position:absolute;top:0;
+width:15%;height:100%;background:#2ecc71;
+}
+.game::before{left:0;}
+.game::after{right:0;}
+
+.dashboard{
+position:absolute;top:0;width:100%;height:100px;
+background:#000;color:#0ff;
+display:flex;justify-content:space-around;
+align-items:center;z-index:10;
+font-size:12px;
+}
+
+.lane{
+position:absolute;width:6px;height:50px;
+background:white;left:50%;
+transform:translateX(-50%);
+}
+.lane.move{animation:roadMove 0.4s linear infinite;}
+
+@keyframes roadMove{
+from{transform:translate(-50%,0);}
+to{transform:translate(-50%,90px);}
+}
+
+.car{
+width:80px;height:130px;position:absolute;
+top:70%;left:50%;
+transform:translateX(-50%);
+font-size:55px;
+display:flex;justify-content:center;
+align-items:center;
+z-index:5;
+}
+
+.enemy{
+position:absolute;width:80px;height:130px;
+text-align:center;
+}
+
+.fire{
+font-size:16px;
+animation:fire 0.2s infinite alternate;
+}
+
+@keyframes fire{
+from{opacity:0.4;transform:scale(1);}
+to{opacity:1;transform:scale(1.3);}
+}
+
+.floatMoney{
+position:absolute;color:#aaff00;
+font-size:20px;font-weight:bold;
+animation:floatUp 1s ease-out;
+}
+
+@keyframes floatUp{
+from{opacity:1;transform:translateY(0);}
+to{opacity:0;transform:translateY(-80px);}
+}
+
+.overlay{
+position:absolute;width:100%;height:100%;
+background:black;color:gold;
+display:flex;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+z-index:20;
+}
+
+button,input{padding:10px;margin:5px;}
+
+#pauseBtn{
+position:absolute;top:105px;right:10px;z-index:50;
+}
+
+/* =========================
+   MOBILE CONTROLS
+========================= */
+.controls{
+position:absolute;
+bottom:20px;
+width:100%;
+display:flex;
+justify-content:space-between;
+z-index:30;
+}
+
+.ctrlBtn{
+width:45%;
+padding:20px;
+font-size:25px;
+background:#222;
+color:#fff;
+border:none;
+opacity:0.8;
+}
+
+.ctrlBtn:active{
+background:#555;
 </style>
 </head>
 
