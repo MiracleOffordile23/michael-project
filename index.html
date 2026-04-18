@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AAA Racing Game FINAL</title>
+
+<style>
+body{
+margin:0;background:#000;overflow:hidden;font-family:Arial;
+}
+
+.paused .lane.move{
+animation-play-state: paused !important;
+}
+
+.game{
+width:320px;height:100vh;margin:auto;
+background:#1a1a1a;position:relative;
+overflow:hidden;
+}
+
+.game::before,.game::after{
+content:"";position:absolute;top:0;
+width:15%;height:100%;background:#2ecc71;
+}
+.game::before{left:0;}
+.game::after{right:0;}
+
+.dashboard{
+position:absolute;top:0;width:100%;height:110px;
+background:#000;color:#0ff;
+display:flex;justify-content:space-around;
+align-items:center;z-index:10;
+}
+
+.lane{
+position:absolute;width:6px;height:50px;
+background:white;left:50%;
+transform:translateX(-50%);
+}
+.lane.move{animation:roadMove 0.4s linear infinite;}
+
+@keyframes roadMove{
+from{transform:translate(-50%,0);}
+to{transform:translate(-50%,90px);}
+}
+
+.car{
+width:80px;height:130px;position:absolute;
+top:70%;left:135px;
+font-size:55px;
+display:flex;justify-content:center;
+align-items:center;
+z-index:5;
+}
+
+.enemy{
+position:absolute;width:80px;height:130px;
+text-align:center;
+}
+
+.fire{
+font-size:16px;
+animation:fire 0.2s infinite alternate;
+}
+
+@keyframes fire{
+from{opacity:0.4;transform:scale(1);}
+to{opacity:1;transform:scale(1.3);}
+}
+
+.floatMoney{
+position:absolute;color:#aaff00;
+font-size:20px;font-weight:bold;
+animation:floatUp 1s ease-out;
+}
+
+@keyframes floatUp{
+from{opacity:1;transform:translateY(0);}
+to{opacity:0;transform:translateY(-80px);}
+}
+
+.overlay{
+position:absolute;width:100%;height:100%;
+background:black;color:gold;
+display:flex;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+z-index:20;
+}
+
+button,input{padding:10px;margin:5px;}
+
+#pauseBtn{
+position:absolute;top:115px;right:10px;z-index:50;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game" id="game">
+
+<div class="dashboard">
+<div>USER<br><span id="userDisplay">Guest</span></div>
+<div>BALANCE<br>₦<span id="balance">0</span></div>
+<div>STAKE<br>₦<span id="stakeShow">0</span></div>
+<div>WIN<br>₦<span id="score">0</span></div>
+</div>
+
+<button id="pauseBtn" onclick="togglePause()">⏸</button>
+
+<div class="car" id="player">🚘</div>
+
+<div class="overlay" id="overlay">
+<div id="screen"></div>
+</div>
+
+</div>
+
+<script>
+
+/* STATE */
+let deposit=0, winnings=0, stake=0;
+let firstPlay=false;
+let gameRunning=false, paused=false;
+let score=0;
+let username="Guest";
+
+/* GAME */
+const lanes=[50,135,220];
+let currentLane=1;
+let enemies=[];
+let spawnTimer=null;
+
+/* DOM */
+let game=document.getElementById("game");
+let player=document.getElementById("player");
+let overlay=document.getElementById("overlay");
+let screen=document.getElementById("screen");
+
+let balanceText=document.getElementById("balance");
+let scoreText=document.getElementById("score");
+let stakeShow=document.getElementById("stakeShow");
+let userDisplay=document.getElementById("userDisplay");
+
+/* DASHBOARD */
+function updateDashboard(){
+balanceText.innerText = firstPlay ? winnings : deposit;
+scoreText.innerText = winnings;
+stakeShow.innerText = stake;
+userDisplay.innerText = username;
+}
+
+/* ROAD */
+for(let i=0;i<10;i++){
+let d=document.createElement("div");
+d.className="lane move";
+d.style.top=(i*90+80)+"px";
+game.appendChild(d);
+}
+
+/* LOGIN */
+function loginScreen(){
+overlay.style.display="flex";
+screen.innerHTML=`
+<h2>LOGIN</h2>
+<input id="user" placeholder="Username"><br>
+<input id="pass" type="password" placeholder="Password"><br>
+<button onclick="login()">START</button>`;
+}
+
+function login(){
+username=document.getElementById("user").value||"Guest";
+if(!document.getElementById("pass").value) return alert("Enter password");
+depositScreen();
+}
+
+/* DEPOSIT */
+function depositScreen(){
+if(firstPlay) return stakeScreen();
+screen.innerHTML=`
+<h2>DEPOSIT</h2>
+<input id="depositInput" placeholder="Enter amount (Min ₦5000)"><br>
+<button onclick="processDeposit()">CONTINUE</button>`;
+}
+
+function processDeposit(){
+deposit=parseInt(document.getElementById("depositInput").value);
+if(isNaN(deposit)||deposit<5000) return alert("Min ₦5000 required");
+updateDashboard();
+stakeScreen();
+}
+
+/* STAKE */
+function stakeScreen(){
+screen.innerHTML=`
+<h2>STAKE</h2>
+<input id="stakeInput" placeholder="Enter stake (Min ₦50)"><br>
+<button onclick="countdown()">PLAY</button>`;
+}
+
+/* COUNTDOWN */
+function countdown(){
+let v=document.getElementById("stakeInput").value;
+let count=3;
+
+screen.innerHTML=`<h2>${count}</h2>`;
+
+let t=setInterval(()=>{
+count--;
+if(count===0){
+screen.innerHTML="<h2>GO!</h2>";
+setTimeout(()=>startGame(v),500);
+clearInterval(t);
+}else{
+screen.innerHTML=`<h2>${count}</h2>`;
+}
+},1000);
+}
+
+/* START GAME */
+function startGame(v){
+v=parseInt(v);
+if(isNaN(v)||v<50) return alert("Min ₦50");
+
+let available = firstPlay ? winnings : deposit;
+if(v>available) return alert("Not enough balance");
+
+stake=v;
+
+if(!firstPlay){
+deposit-=v;
+firstPlay=true;
+}else{
+winnings-=v;
+}
+
+score=0;
+enemies.forEach(e=>e.remove());
+enemies=[];
+
+overlay.style.display="none";
+gameRunning=true;
+paused=false;
+
+player.style.left=lanes[currentLane]+"px";
+
+spawnEnemies();
+updateDashboard();
+loop();
+}
+
+/* =========================
+ ENEMIES: 3 LANES + 7 SEC SPAWN
+========================= */
+
+function spawnEnemies(){
+
+clearTimeout(spawnTimer);
+
+function createEnemy(){
+
+if(!gameRunning || paused) return;
+
+/* create enemy */
+let e=document.createElement("div");
+e.className="enemy";
+
+/* TRUE RANDOM 3 LANES */
+let laneIndex = Math.floor(Math.random()*3);
+e.style.left = lanes[laneIndex]+"px";
+e.style.top = "-200px";
+
+/* speed */
+e.speed = winnings < 1000 ? 0.6 : 1.0;
+
+/* car */
+const cars=["🚗","🚕","🚓","🚙","🚌","🚑","🚐"];
+let car=cars[Math.floor(Math.random()*cars.length)];
+
+/* fire */
+e.innerHTML=`
+<div class="fire">🔥</div>
+<div style="font-size:60px">${car}</div>
+`;
+
+game.appendChild(e);
+enemies.push(e);
+
+/* ONLY ONE EVERY 7 SECONDS */
+spawnTimer = setTimeout(createEnemy, 7000);
+}
+
+createEnemy();
+}
+
+/* FLOAT MONEY */
+function showMoney(){
+let m=document.createElement("div");
+m.className="floatMoney";
+m.innerText="+₦3";
+m.style.left=lanes[currentLane]+"px";
+m.style.top="60%";
+game.appendChild(m);
+setTimeout(()=>m.remove(),1000);
+}
+
+/* CONTROLS */
+document.addEventListener("keydown",e=>{
+if(!gameRunning||paused) return;
+
+if(e.key==="ArrowLeft") currentLane=Math.max(0,currentLane-1);
+if(e.key==="ArrowRight") currentLane=Math.min(2,currentLane+1);
+
+player.style.left=lanes[currentLane]+"px";
+});
+
+/* LOOP */
+function loop(){
+if(!gameRunning||paused) return;
+
+enemies.forEach(e=>{
+let top=parseFloat(e.style.top);
+top+=e.speed;
+
+if(top>window.innerHeight){
+top=-200;
+score++;
+winnings+=3;
+updateDashboard();
+showMoney();
+}
+
+e.style.top=top+"px";
+
+/* collision */
+let p=player.getBoundingClientRect();
+let en=e.getBoundingClientRect();
+
+if(
+p.left<en.right &&
+p.right>en.left &&
+p.top<en.bottom &&
+p.bottom>en.top
+){
+crash();
+}
+});
+
+requestAnimationFrame(loop);
+}
+
+/* CRASH */
+function crash(){
+gameRunning=false;
+clearTimeout(spawnTimer);
+
+overlay.style.display="flex";
+
+screen.innerHTML=`
+<h2>CRASH</h2>
+<p>Score: ${score}</p>
+<p>₦${winnings}</p>
+<button onclick="withdraw()">WITHDRAW</button>
+<button onclick="replay()">REPLAY</button>`;
+}
+
+/* WITHDRAW */
+function withdraw(){
+alert("WITHDRAW ₦"+winnings);
+winnings=0;
+stakeScreen();
+}
+
+function replay(){stakeScreen();}
+
+/* PAUSE */
+function togglePause(){
+paused=!paused;
+document.body.classList.toggle("paused",paused);
+document.getElementById("pauseBtn").innerText=paused?"▶️":"⏸";
+
+if(!paused) loop();
+}
+
+/* START */
+loginScreen();
+
+</script>
+</body>
+</html>
